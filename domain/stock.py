@@ -44,11 +44,15 @@ def revise(conn, body, _role):
         raise BusinessError("A newer glaze color chart is already active", code="chart_revision")
     new_ref = ref(body, "chart_ref")
     conn.execute("INSERT INTO glaze_editions VALUES (?,?,?)", (key, previous + 1, new_ref))
+    # 再换卡：未开工的复测单全部撤下；已开工的单照扣当日额度，留待提交时归原单。
+    from domain import rechecks
+    withdrawn = rechecks.withdraw_pending(conn, key)
     kept = conn.execute(
         "SELECT count(*) FROM spare_cups WHERE family=? AND glaze_revision<=? AND status='stock'",
         (key, previous),
     ).fetchone()[0]
-    return {"family": key, "revision": previous + 1, "chart_ref": new_ref, "prior_stock_requires_recheck": kept}
+    return {"family": key, "revision": previous + 1, "chart_ref": new_ref,
+            "prior_stock_requires_recheck": kept, "withdrawn_recheck_orders": withdrawn}
 
 
 def add_cup(conn, body, _role):

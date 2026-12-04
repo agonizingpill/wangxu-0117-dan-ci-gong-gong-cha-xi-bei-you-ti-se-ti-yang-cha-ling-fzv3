@@ -97,3 +97,45 @@ CREATE TABLE stock_events (
     note TEXT NOT NULL,
     observed_at INTEGER NOT NULL
 );
+CREATE TABLE spare_cup_baselines (
+    cup TEXT NOT NULL REFERENCES spare_cups(code),
+    revision INTEGER NOT NULL,
+    lightness REAL NOT NULL,
+    a_axis REAL NOT NULL,
+    b_axis REAL NOT NULL,
+    height_mm REAL NOT NULL,
+    finish TEXT NOT NULL CHECK(finish IN ('matte','gloss')),
+    captured_at INTEGER NOT NULL,
+    PRIMARY KEY(cup,revision)
+);
+CREATE TABLE recheck_quota (
+    family TEXT NOT NULL REFERENCES glaze_families(code),
+    work_day TEXT NOT NULL,
+    capacity INTEGER NOT NULL CHECK(capacity>=0),
+    PRIMARY KEY(family,work_day)
+);
+CREATE TABLE recheck_orders (
+    code TEXT PRIMARY KEY,
+    cup TEXT NOT NULL REFERENCES spare_cups(code),
+    family TEXT NOT NULL REFERENCES glaze_families(code),
+    target_revision INTEGER NOT NULL,
+    shift TEXT NOT NULL CHECK(shift IN ('day','night')),
+    work_day TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('queued','started','submitted','withdrawn')),
+    created_at INTEGER NOT NULL,
+    started_at INTEGER,
+    submitted_at INTEGER
+);
+CREATE UNIQUE INDEX one_order_per_cup_revision ON recheck_orders(cup,target_revision);
+CREATE INDEX recheck_day_index ON recheck_orders(family,work_day,state);
+CREATE TABLE recheck_readings (
+    "order" TEXT PRIMARY KEY REFERENCES recheck_orders(code),
+    chart_ref TEXT NOT NULL,
+    lightness REAL NOT NULL,
+    a_axis REAL NOT NULL,
+    b_axis REAL NOT NULL,
+    height_mm REAL NOT NULL,
+    finish TEXT NOT NULL CHECK(finish IN ('matte','gloss')),
+    intake_ref TEXT NOT NULL UNIQUE,
+    recorded_at INTEGER NOT NULL
+);

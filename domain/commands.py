@@ -1,5 +1,5 @@
 """Map tea-setting stock, matching and circulation operations to local roles."""
-from domain import holds, matching, releases, stock, vacancies
+from domain import holds, matching, rechecks, releases, stock, vacancies
 
 READ = {"admin", "operator", "viewer"}
 WORK = {"admin", "operator"}
@@ -45,6 +45,15 @@ OPERATIONS = {
     "release.counter_audit": (releases.counter_audit, WORK),
     "release.obsolete": (releases.retired_checkout_summary, WORK),
     "release.return_record": (releases.current_return, READ),
+    "recheck.quota": (rechecks.set_quota, SUPERVISOR),
+    "recheck.quota_status": (rechecks.quota_status, READ),
+    "recheck.dispatch": (rechecks.dispatch, WORK),
+    "recheck.start": (rechecks.start, WORK),
+    "recheck.submit": (rechecks.submit, WORK),
+    "recheck.plan": (rechecks.plan, READ),
+    "recheck.bias": (rechecks.bias, READ),
+    "recheck.view": (rechecks.order_view, READ),
+    "recheck.list": (rechecks.order_list, READ),
 }
 
 NO_REPLAY = {name for name in OPERATIONS if name.startswith(("hold.", "match.", "release.", "stock."))}
